@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHECKERS CHAMPIONSHIP 2026 - ระบบบันทึกและรายงานผลการแข่งขันหมากฮอต</title>
+  <!-- Google Fonts: Prompt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome for Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Canvas Confetti for Champion Celebration -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'sans-serif'],
+          },
+          colors: {
+            midnight: '#070e1c',
+            navy: '#0d192e',
+            navyLight: '#152542',
+            gold: '#f5b800',
+            goldLight: '#ffd54f',
+            pitch: '#10b981',
+            pitchDark: '#059669',
+          },
+          boxShadow: {
+            'gold-glow': '0 0 25px rgba(245, 184, 0, 0.35)',
+            'pitch-glow': '0 0 20px rgba(16, 185, 129, 0.25)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Prompt', sans-serif;
+      background-color: #070e1c;
+      color: #f8fafc;
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(245, 184, 0, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 85% 25%, rgba(16, 185, 129, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 50% 90%, rgba(30, 58, 138, 0.2) 0%, transparent 50%);
+      background-attachment: fixed;
+    }
+
+    /* Glassmorphism Panels */
+    .glass-card {
+      background: rgba(13, 25, 46, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-header {
+      background: linear-gradient(135deg, rgba(13, 25, 46, 0.95) 0%, rgba(7, 14, 28, 0.98) 100%);
+      border-bottom: 1px solid rgba(245, 184, 0, 0.25);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #070e1c;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e3a5f;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #f5b800;
+    }
+
+    /* Score Input Styling */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Print Styles */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .glass-card {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        color: #000000 !important;
+        break-inside: avoid;
+      }
+      .print-dark-text {
+        color: #0f172a !important;
+      }
+      .print-bg-light {
+        background-color: #f1f5f9 !important;
+      }
+    }
+
+    /* Subtle Pulse Animation for Champion */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-gold selection:text-midnight">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Custom Confirmation Modal (Replaces alert/confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass-card border border-gold/40 rounded-2xl max-w-md w-full p-6 shadow-2xl transform transition-all">
+      <div class="flex items-center gap-3 mb-3">
+        <div id="modal-icon-box" class="w-10 h-10 rounded-full bg-gold/20 text-gold flex items-center justify-center text-lg">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <h3 id="modal-title" class="text-lg font-bold text-white">ยืนยันการดำเนินการ</h3>
+      </div>
+      <p id="modal-message" class="text-slate-300 text-sm leading-relaxed mb-6">คุณต้องการดำเนินการนี้ใช่หรือไม่?</p>
+      <div class="flex justify-end gap-3">
+        <button id="modal-cancel-btn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-medium transition">
+          ยกเลิก
+        </button>
+        <button id="modal-confirm-btn" class="px-5 py-2 rounded-xl bg-gold hover:bg-goldLight text-midnight text-sm font-bold transition shadow-lg">
+          ยืนยัน
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Championship Header -->
+  <header class="glass-header sticky top-0 z-40 shadow-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        
+        <!-- Brand / Tournament Title -->
+        <div class="flex items-center gap-4">
+          <div class="relative flex-shrink-0">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-gold via-amber-500 to-yellow-700 p-0.5 shadow-gold-glow">
+              <div class="w-full h-full bg-midnight rounded-[14px] flex items-center justify-center relative overflow-hidden">
+                <!-- Checkerboard motif -->
+                <div class="grid grid-cols-2 w-7 h-7 rounded overflow-hidden border border-gold/50 rotate-12">
+                  <div class="bg-gold"></div>
+                  <div class="bg-navy"></div>
+                  <div class="bg-navy"></div>
+                  <div class="bg-pitch"></div>
+                </div>
+              </div>
+            </div>
+            <span class="absolute -bottom-1 -right-1 bg-pitch text-midnight text-[10px] font-extrabold px-1.5 py-0.5 rounded-md shadow">
+              2026
+            </span>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wider uppercase bg-gold/15 text-gold border border-gold/30">
+                <i class="fa-solid fa-trophy mr-1"></i> Official Tournament System
+              </span>
+              <span id="autosave-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-pitch/15 text-pitch border border-pitch/30 flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-pitch animate-pulse"></span> บันทึกอัตโนมัติแล้ว
+              </span>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white mt-1">
+              CHECKERS CHAMPIONSHIP <span class="text-gold">2026</span>
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-400">
+              ระบบบันทึกและรายงานผลการแข่งขันหมากฮอต (รอบแบ่งกลุ่ม 20 คน &amp; รอบ 8 ทีมสุดท้าย)
+            </p>
+          </div>
+        </div>
+
+        <!-- Global Action Toolbar -->
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <button onclick="handleLoadDemoData()" class="px-3 py-2 rounded-xl bg-navyLight hover:bg-slate-700/80 text-sky-300 border border-sky-500/30 text-xs sm:text-sm font-medium transition flex items-center gap-2" title="เติมคะแนนตัวอย่างเพื่อทดสอบระบบ">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span>จำลองผลแข่ง</span>
+          </button>
+
+          <button onclick="handleShuffleGroups()" class="px-3 py-2 rounded-xl bg-navyLight hover:bg-slate-700/80 text-gold border border-gold/30 text-xs sm:text-sm font-medium transition flex items-center gap-2" title="สุ่มแบ่งกลุ่มผู้เล่นใหม่ทั้งหมด">
+            <i class="fa-solid fa-shuffle"></i>
+            <span>สุ่มแบ่งกลุ่มใหม่</span>
+          </button>
+
+          <button onclick="handleResetScores()" class="px-3 py-2 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-500/30 text-xs sm:text-sm font-medium transition flex items-center gap-2" title="ล้างคะแนนการแข่งขันทั้งหมด">
+            <i class="fa-solid fa-rotate-left"></i>
+            <span>รีเซ็ตคะแนน</span>
+          </button>
+
+          <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-pitchDark to-pitch hover:brightness-110 text-midnight text-xs sm:text-sm font-bold transition shadow-pitch-glow flex items-center gap-2">
+            <i class="fa-solid fa-print"></i>
+            <span>พิมพ์ / Export</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-2 mt-5 border-t border-white/10 pt-3 overflow-x-auto no-print">
+        <button id="tab-btn-groups" onclick="switchTab('groups')" class="tab-btn active px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 whitespace-nowrap bg-gold text-midnight shadow-gold-glow">
+          <i class="fa-solid fa-table-list"></i>
+          <span>1. รอบแบ่งกลุ่ม (Group Stage)</span>
+          <span id="group-progress-pill" class="ml-1 px-2 py-0.5 text-[11px] rounded-full bg-midnight/20 text-midnight font-extrabold">0/40</span>
+        </button>
+
+        <button id="tab-btn-knockout" onclick="switchTab('knockout')" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2 whitespace-nowrap bg-navyLight/70 text-slate-300 hover:bg-navyLight hover:text-white border border-white/5">
+          <i class="fa-solid fa-sitemap"></i>
+          <span>2. รอบน็อกเอาต์ (8 ทีมสุดท้าย - ชิงชนะเลิศ)</span>
+        </button>
+
+        <button id="tab-btn-players" onclick="switchTab('players')" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2 whitespace-nowrap bg-navyLight/70 text-slate-300 hover:bg-navyLight hover:text-white border border-white/5">
+          <i class="fa-solid fa-users"></i>
+          <span>3. ทำเนียบผู้เข้าแข่งขัน &amp; กติกา</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: GROUP STAGE                                                    -->
+    <!-- ===================================================================== -->
+    <section id="section-groups" class="space-y-6">
+      
+      <!-- Top Summary Bar & Group Filter -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-white flex items-center gap-2">
+            <span class="w-2 h-6 rounded-full bg-gold inline-block"></span>
+            รอบแบ่งกลุ่ม (พบกันหมดในกลุ่ม)
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+            คัดเลือกอันดับที่ <span class="text-pitch font-bold">1 และ 2 ของแต่ละกลุ่ม</span> (รวม 8 คน) เข้าสู่รอบก่อนรองชนะเลิศ (Quarter-Finals) • ชนะ 3 แต้ม | เสมอ 1 แต้ม | แพ้ 0 แต้ม
+          </p>
+        </div>
+
+        <!-- Group View Filter Pills -->
+        <div class="flex items-center gap-1.5 bg-midnight/80 p-1.5 rounded-xl border border-white/10 self-start md:self-auto no-print">
+          <button onclick="setGroupFilter('ALL')" id="filter-ALL" class="group-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-gold text-midnight transition">ทุกกลุ่ม (A-D)</button>
+          <button onclick="setGroupFilter('A')" id="filter-A" class="group-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">กลุ่ม A</button>
+          <button onclick="setGroupFilter('B')" id="filter-B" class="group-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">กลุ่ม B</button>
+          <button onclick="setGroupFilter('C')" id="filter-C" class="group-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">กลุ่ม C</button>
+          <button onclick="setGroupFilter('D')" id="filter-D" class="group-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">กลุ่ม D</button>
+        </div>
+      </div>
+
+      <!-- 4 Groups Grid Container -->
+      <div id="groups-container" class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <!-- Rendered dynamically by JS -->
+      </div>
+
+      <!-- Bottom Callout to Proceed to Knockout -->
+      <div class="glass-card rounded-2xl p-5 border border-pitch/30 bg-gradient-to-r from-navy to-emerald-950/40 flex flex-col sm:flex-row items-center justify-between gap-4 no-print">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-xl bg-pitch/20 text-pitch flex items-center justify-center text-xl flex-shrink-0">
+            <i class="fa-solid fa-forward-fast"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-white text-base">พร้อมเข้าสู่รอบ 8 ทีมสุดท้ายแล้วหรือยัง?</h3>
+            <p class="text-xs sm:text-sm text-slate-300">ระบบจะจัดสายไขว้กลุ่มอัตโนมัติ (A1 vs B2, B1 vs A2, C1 vs D2, D1 vs C2) ตามอันดับตารางคะแนนปัจจุบัน</p>
+          </div>
+        </div>
+        <button onclick="goToKnockoutAndSync()" class="px-5 py-3 rounded-xl bg-gold hover:bg-goldLight text-midnight font-bold text-sm transition shadow-gold-glow whitespace-nowrap flex items-center gap-2">
+          <span>ส่งรายชื่อเข้ารอบน็อกเอาต์</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: KNOCKOUT STAGE                                                 -->
+    <!-- ===================================================================== -->
+    <section id="section-knockout" class="hidden space-y-6">
+      
+      <!-- Knockout Header Controls -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-white flex items-center gap-2">
+            <span class="w-2 h-6 rounded-full bg-pitch inline-block"></span>
+            รอบน็อกเอาต์ (Knockout Stage - แพ้คัดออก)
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+            กรอกคะแนนการแข่งขันในแต่ละรอบ ผู้ชนะจะผ่านเข้าสู่รอบถัดไปโดยอัตโนมัติ (สามารถเปลี่ยนตัวผู้เล่นผ่าน Dropdown ได้กรณีพิเศษ)
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <button onclick="syncQualifiersFromGroups(true)" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold to-amber-500 hover:brightness-110 text-midnight font-bold text-xs sm:text-sm transition shadow-gold-glow flex items-center gap-2">
+            <i class="fa-solid fa-arrows-rotate"></i>
+            <span>ดึงรายชื่อผู้เข้ารอบจากรอบแบ่งกลุ่มอัตโนมัติ</span>
+          </button>
+          <button onclick="resetKnockoutMatches()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs sm:text-sm font-medium transition flex items-center gap-2">
+            <i class="fa-solid fa-eraser"></i>
+            <span>ล้างผลรอบน็อกเอาต์</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Champion Banner (Revealed when Final has a winner) -->
+      <div id="champion-banner" class="hidden relative overflow-hidden rounded-3xl border-2 border-gold bg-gradient-to-br from-amber-950/90 via-navy to-midnight p-6 sm:p-8 text-center shadow-gold-glow">
+        <div class="absolute inset-0 opacity-15 pointer-events-none" style="background-image: radial-gradient(#f5b800 1.5px, transparent 1.5px); background-size: 20px 20px;"></div>
+        <div class="relative z-10 flex flex-col items-center">
+          <div class="w-20 h-20 rounded-full bg-gradient-to-b from-goldLight to-amber-600 text-midnight flex items-center justify-center text-4xl shadow-gold-glow animate-float mb-3">
+            <i class="fa-solid fa-crown"></i>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-gold/20 border border-gold/50 text-gold text-xs font-extrabold tracking-widest uppercase mb-2">
+            CHECKERS CHAMPIONSHIP 2026 WINNER
+          </span>
+          <h2 id="champion-name" class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+            -
+          </h2>
+          <p id="champion-class" class="text-goldLight font-semibold text-base sm:text-lg mt-1">
+            -
+          </p>
+          <div class="mt-4 flex flex-wrap justify-center gap-4 text-xs sm:text-sm">
+            <div class="px-4 py-1.5 rounded-xl bg-slate-800/90 border border-slate-600 text-slate-200">
+              <i class="fa-solid fa-medal text-slate-300 mr-1.5"></i>รองชนะเลิศอันดับ 1: <span id="runnerup-name" class="font-bold text-white">-</span>
+            </div>
+            <div id="third-place-badge" class="hidden px-4 py-1.5 rounded-xl bg-amber-950/80 border border-amber-700/60 text-amber-200">
+              <i class="fa-solid fa-award text-amber-400 mr-1.5"></i>รองชนะเลิศอันดับ 2: <span id="thirdplace-name" class="font-bold text-white">-</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bracket Container (Responsive Horizontal Scroll on Small Screens, Full Grid on Desktop) -->
+      <div class="overflow-x-auto pb-4">
+        <div class="min-w-[960px] grid grid-cols-3 gap-6 items-stretch">
+          
+          <!-- Column 1: Quarter-Finals (รอบ 8 ทีมสุดท้าย) -->
+          <div class="flex flex-col justify-between space-y-4">
+            <div class="text-center py-2.5 px-4 rounded-xl bg-navyLight border border-white/10">
+              <span class="text-xs font-bold uppercase tracking-wider text-gold">รอบ 8 ทีมสุดท้าย</span>
+              <h3 class="text-sm font-extrabold text-white">QUARTER-FINALS</h3>
+            </div>
+            <div id="qf-matches-container" class="flex-1 flex flex-col justify-around gap-4">
+              <!-- QF1 - QF4 rendered by JS -->
+            </div>
+          </div>
+
+          <!-- Column 2: Semi-Finals (รอบรองชนะเลิศ) -->
+          <div class="flex flex-col justify-between space-y-4">
+            <div class="text-center py-2.5 px-4 rounded-xl bg-navyLight border border-white/10">
+              <span class="text-xs font-bold uppercase tracking-wider text-pitch">รอบรองชนะเลิศ</span>
+              <h3 class="text-sm font-extrabold text-white">SEMI-FINALS</h3>
+            </div>
+            <div id="sf-matches-container" class="flex-1 flex flex-col justify-around gap-8 py-8">
+              <!-- SF1 - SF2 rendered by JS -->
+            </div>
+          </div>
+
+          <!-- Column 3: Final & 3rd Place Play-off -->
+          <div class="flex flex-col justify-between space-y-4">
+            <div class="text-center py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-900/60 via-gold/20 to-amber-900/60 border border-gold/40">
+              <span class="text-xs font-bold uppercase tracking-wider text-goldLight">รอบชิงชนะเลิศ &amp; ชิงอันดับ 3</span>
+              <h3 class="text-sm font-extrabold text-white">GRAND FINAL &amp; 3RD PLACE</h3>
+            </div>
+            <div id="final-matches-container" class="flex-1 flex flex-col justify-center gap-8 py-4">
+              <!-- Final & 3rd Place rendered by JS -->
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: PLAYERS ROSTER, GROUP MANAGER & TOURNAMENT RULES               -->
+    <!-- ===================================================================== -->
+    <section id="section-players" class="hidden space-y-6">
+      
+      <!-- Rules & Scoring Criteria Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="glass-card rounded-2xl p-5 border-t-4 border-t-gold">
+          <div class="w-10 h-10 rounded-xl bg-gold/15 text-gold flex items-center justify-center text-lg mb-3">
+            <i class="fa-solid fa-star"></i>
+          </div>
+          <h3 class="font-bold text-white text-base mb-1.5">ระบบการคิดคะแนนรอบแบ่งกลุ่ม</h3>
+          <ul class="text-xs sm:text-sm text-slate-300 space-y-1.5">
+            <li><span class="text-pitch font-bold">• ชนะ (Win):</span> ได้รับ <strong class="text-white">3 คะแนน</strong></li>
+            <li><span class="text-amber-400 font-bold">• เสมอ (Draw):</span> ได้รับ <strong class="text-white">1 คะแนน</strong></li>
+            <li><span class="text-rose-400 font-bold">• แพ้ (Loss):</span> ได้รับ <strong class="text-white">0 คะแนน</strong></li>
+            <li class="text-slate-400 text-xs pt-1">* แข่งแบบพบกันหมดในกลุ่ม (คนละ 4 นัด / กลุ่มละ 10 คู่)</li>
+          </ul>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 border-t-4 border-t-pitch">
+          <div class="w-10 h-10 rounded-xl bg-pitch/15 text-pitch flex items-center justify-center text-lg mb-3">
+            <i class="fa-solid fa-scale-balanced"></i>
+          </div>
+          <h3 class="font-bold text-white text-base mb-1.5">เกณฑ์ตัดสินกรณีคะแนนเท่ากัน (Tie-Breaker)</h3>
+          <ol class="text-xs sm:text-sm text-slate-300 space-y-1 list-decimal list-inside">
+            <li><strong class="text-white">คะแนนรวม (PTS)</strong> ที่ทำได้ทั้งหมด</li>
+            <li><strong class="text-white">ผลต่างคะแนนได้-เสีย (GD)</strong></li>
+            <li><strong class="text-white">คะแนนได้รวม (GF)</strong> ที่ทำได้มากกว่า</li>
+            <li><strong class="text-white">ผลการแข่งขัน Head-to-Head</strong> ระหว่างคู่ที่เท่ากัน</li>
+          </ol>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5 border-t-4 border-t-sky-400">
+          <div class="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center text-lg mb-3">
+            <i class="fa-solid fa-diagram-project"></i>
+          </div>
+          <h3 class="font-bold text-white text-base mb-1.5">รูปแบบการประกบคู่รอบน็อกเอาต์</h3>
+          <ul class="text-xs sm:text-sm text-slate-300 space-y-1">
+            <li>• <strong class="text-gold">คู่ที่ 1 (QF1):</strong> อันดับ 1 กลุ่ม A พบ อันดับ 2 กลุ่ม B</li>
+            <li>• <strong class="text-gold">คู่ที่ 2 (QF2):</strong> อันดับ 1 กลุ่ม C พบ อันดับ 2 กลุ่ม D</li>
+            <li>• <strong class="text-gold">คู่ที่ 3 (QF3):</strong> อันดับ 1 กลุ่ม B พบ อันดับ 2 กลุ่ม A</li>
+            <li>• <strong class="text-gold">คู่ที่ 4 (QF4):</strong> อันดับ 1 กลุ่ม D พบ อันดับ 2 กลุ่ม C</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Full 20 Players Roster & Group Assignment Table -->
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="p-5 border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-address-book text-gold"></i>
+              รายชื่อผู้เข้าแข่งขันทั้งหมด 20 คน และสถิติรวม
+            </h3>
+            <p class="text-xs text-slate-400 mt-0.5">
+              ผู้จัดการแข่งขันสามารถปรับเปลี่ยนกลุ่มของผู้เข้าแข่งขันได้ (แนะนำให้จัดกลุ่มละ 5 คนเพื่อความสมดุลของการแข่งขัน)
+            </p>
+          </div>
+          <div id="group-balance-indicator" class="flex flex-wrap gap-2 text-xs">
+            <!-- Group counts rendered dynamically -->
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-midnight/90 text-slate-400 text-xs uppercase border-b border-white/10">
+                <th class="py-3.5 px-4 font-semibold text-center w-14">ลำดับ</th>
+                <th class="py-3.5 px-4 font-semibold">ชื่อ - นามสกุล</th>
+                <th class="py-3.5 px-4 font-semibold">ระดับชั้น / ห้อง</th>
+                <th class="py-3.5 px-4 font-semibold text-center">กลุ่มแข่งขัน</th>
+                <th class="py-3.5 px-4 font-semibold text-center">แข่ง</th>
+                <th class="py-3.5 px-4 font-semibold text-center">ชนะ-เสมอ-แพ้</th>
+                <th class="py-3.5 px-4 font-semibold text-center">ได้ / เสีย</th>
+                <th class="py-3.5 px-4 font-semibold text-center text-gold">แต้มรวม</th>
+              </tr>
+            </thead>
+            <tbody id="players-roster-tbody" class="divide-y divide-white/5 text-sm">
+              <!-- Rendered dynamically by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/10 bg-midnight/90 py-5 mt-12 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+      <div class="flex items-center gap-2">
+        <i class="fa-solid fa-chess-board text-gold"></i>
+        <span>CHECKERS CHAMPIONSHIP 2026 • ระบบบริหารจัดการการแข่งขันหมากฮอตมาตรฐานสากล</span>
+      </div>
+      <div>
+        ข้อมูลทั้งหมดถูกบันทึกอัตโนมัติในเบราว์เซอร์ของคุณ (LocalStorage)
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * 1. INITIAL ROSTER DATA (20 Competitors)
+     * Distributed evenly across Groups A, B, C, D (5 players each) mixing classrooms.
+     */
+    const INITIAL_PLAYERS = [
+      { id: 1,  name: 'นายภีมมากร กล้าหาญ',           grade: 'ม.4/1', group: 'A' },
+      { id: 2,  name: 'นางสาวพาขวัญ น้ำเยื้อง',        grade: 'ม.4/1', group: 'B' },
+      { id: 3,  name: 'นางสาวอรไพลิน โรจน์รัชญานนท์', grade: 'ม.4/1', group: 'C' },
+      { id: 4,  name: 'นายนิรุจ รวดเร็ว',             grade: 'ม.4/2', group: 'D' },
+      { id: 5,  name: 'นายจิรภัทร วัฒนสวกุล',         grade: 'ม.4/2', group: 'A' },
+      { id: 6,  name: 'นายนรินทร ลาภบุญ',            grade: 'ม.4/2', group: 'B' },
+      { id: 7,  name: 'นายสุพิศิน สุรีย์เดชะกุล',       grade: 'ม.4/2', group: 'C' },
+      { id: 8,  name: 'นางสาวสุพิชญา อิสภาโร',        grade: 'ม.4/5', group: 'D' },
+      { id: 9,  name: 'นายทัดธร เกษมเสาวภาคย์',       grade: 'ม.4/5', group: 'A' },
+      { id: 10, name: 'นายวีรพล กมลศรี',             grade: 'ม.4/5', group: 'B' },
+      { id: 11, name: 'นางสาวชนนิกานต์ ศรีบัว',       grade: 'ม.4/5', group: 'C' },
+      { id: 12, name: 'นายปฏิพัชร ชานุ',              grade: 'G10A',  group: 'D' },
+      { id: 13, name: 'นางสาวกษิรา เสาสามา',          grade: 'G10A',  group: 'A' },
+      { id: 14, name: 'นายธนสรณ์ ประสมทรัพย์',        grade: 'G10B',  group: 'B' },
+      { id: 15, name: 'นายธนภูมิ บูรณะวัฒนาศิลป์',      grade: 'ม.5/1', group: 'C' },
+      { id: 16, name: 'นางสาวอิสรีย์ อธิธนาเศรษฐ์',    grade: 'ม.5/1', group: 'D' },
+      { id: 17, name: 'นายภาสวุฒิ พรสถาพันธ์',        grade: 'ม.5/1', group: 'A' },
+      { id: 18, name: 'นายกุลธวัช กิตตินิรนาท',       grade: 'ม.6/1', group: 'B' },
+      { id: 19, name: 'นางสาววรณัน ตั้งปัญญาศักดิ์',    grade: 'ม.6/1', group: 'C' },
+      { id: 20, name: 'นายเจตพัฒน์ วิมลไชยพร',        grade: 'ม.6/1', group: 'D' },
+    ];
+
+    const STORAGE_KEY = 'checkers_championship_2026_state_v1';
+    const GROUPS = ['A', 'B', 'C', 'D'];
+
+    // Application State
+    let appState = {
+      players: [],
+      groupMatches: {}, // key: "group_p1Id_p2Id" -> { score1: number|null, score2: number|null }
+      knockout: {
+        qf1: { p1: null, p2: null, s1: null, s2: null },
+        qf2: { p1: null, p2: null, s1: null, s2: null },
+        qf3: { p1: null, p2: null, s1: null, s2: null },
+        qf4: { p1: null, p2: null, s1: null, s2: null },
+        sf1: { p1: null, p2: null, s1: null, s2: null },
+        sf2: { p1: null, p2: null, s1: null, s2: null },
+        final: { p1: null, p2: null, s1: null, s2: null },
+        third: { p1: null, p2: null, s1: null, s2: null },
+      },
+      activeTab: 'groups',
+      groupFilter: 'ALL'
+    };
+
+    /**
+     * 2. STATE PERSISTENCE (LocalStorage)
+     */
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.players) && parsed.players.length === 20) {
+            appState = { ...appState, ...parsed };
+            return;
+          }
+        }
+      } catch (err) {
+        console.error('Error loading state:', err);
+      }
+      // Initialize fresh state
+      appState.players = JSON.parse(JSON.stringify(INITIAL_PLAYERS));
+      generateAllGroupFixtures();
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        flashAutoSaveBadge();
+      } catch (err) {
+        console.error('Error saving state:', err);
+      }
+    }
+
+    function flashAutoSaveBadge() {
+      const badge = document.getElementById('autosave-badge');
+      if (!badge) return;
+      badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-gold animate-ping"></span> กำลังบันทึก...`;
+      setTimeout(() => {
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-pitch"></span> บันทึกอัตโนมัติแล้ว`;
+      }, 600);
+    }
+
+    /**
+     * 3. ROUND-ROBIN SCHEDULE GENERATOR (Circle Method for balanced match order)
+     */
+    function generateGroupPairs(groupPlayers) {
+      const list = [...groupPlayers];
+      if (list.length < 2) return [];
+      // If odd number of players, add a dummy BYE player
+      if (list.length % 2 !== 0) {
+        list.push(null);
+      }
+      const n = list.length;
+      const rounds = n - 1;
+      const half = n / 2;
+      const pairs = [];
+      const rotating = list.slice(1);
+
+      for (let r = 0; r < rounds; r++) {
+        const current = [list[0], ...rotating];
+        for (let i = 0; i < half; i++) {
+          const p1 = current[i];
+          const p2 = current[n - 1 - i];
+          if (p1 && p2) {
+            pairs.push([p1, p2]);
+          }
+        }
+        // Rotate array clockwise
+        rotating.unshift(rotating.pop());
+      }
+      return pairs;
+    }
+
+    function getMatchKey(group, id1, id2) {
+      const [minId, maxId] = id1 < id2 ? [id1, id2] : [id2, id1];
+      return `${group}_${minId}_${maxId}`;
+    }
+
+    function generateAllGroupFixtures() {
+      const newMatches = {};
+      GROUPS.forEach(g => {
+        const gPlayers = appState.players.filter(p => p.group === g);
+        const pairs = generateGroupPairs(gPlayers);
+        pairs.forEach(([p1, p2]) => {
+          const key = getMatchKey(g, p1.id, p2.id);
+          if (appState.groupMatches[key]) {
+            newMatches[key] = appState.groupMatches[key];
+          } else {
+            newMatches[key] = { p1Id: p1.id, p2Id: p2.id, s1: null, s2: null };
+          }
+        });
+      });
+      appState.groupMatches = newMatches;
+    }
+
+    /**
+     * 4. STANDINGS CALCULATION ENGINE (World Cup Rules + Tie-Breakers)
+     */
+    function calculateGroupStandings(groupLetter) {
+      const gPlayers = appState.players.filter(p => p.group === groupLetter);
+      const statsMap = {};
+
+      gPlayers.forEach(p => {
+        statsMap[p.id] = {
+          player: p,
+          played: 0,
+          won: 0,
+          drawn: 0,
+          lost: 0,
+          gf: 0,
+          ga: 0,
+          gd: 0,
+          pts: 0
+        };
+      });
+
+      // Process matches belonging to this group
+      Object.entries(appState.groupMatches).forEach(([key, match]) => {
+        if (!key.startsWith(`${groupLetter}_`)) return;
+        const s1 = match.s1;
+        const s2 = match.s2;
+        if (s1 === null || s1 === '' || s2 === null || s2 === '' || isNaN(s1) || isNaN(s2)) return;
+
+        const score1 = Number(s1);
+        const score2 = Number(s2);
+        const st1 = statsMap[match.p1Id];
+        const st2 = statsMap[match.p2Id];
+        if (!st1 || !st2) return;
+
+        st1.played += 1;
+        st2.played += 1;
+        st1.gf += score1;
+        st1.ga += score2;
+        st2.gf += score2;
+        st2.ga += score1;
+
+        if (score1 > score2) {
+          st1.won += 1;
+          st1.pts += 3;
+          st2.lost += 1;
+        } else if (score2 > score1) {
+          st2.won += 1;
+          st2.pts += 3;
+          st1.lost += 1;
+        } else {
+          st1.drawn += 1;
+          st2.drawn += 1;
+          st1.pts += 1;
+          st2.pts += 1;
+        }
+      });
+
+      const standings = Object.values(statsMap).map(st => {
+        st.gd = st.gf - st.ga;
+        return st;
+      });
+
+      // Sort by: 1. PTS, 2. GD, 3. GF, 4. Head-to-Head, 5. Player ID
+      standings.sort((a, b) => {
+        if (b.pts !== a.pts) return b.pts - a.pts;
+        if (b.gd !== a.gd) return b.gd - a.gd;
+        if (b.gf !== a.gf) return b.gf - a.gf;
+
+        // Head-to-Head check
+        const h2hKey = getMatchKey(groupLetter, a.player.id, b.player.id);
+        const h2h = appState.groupMatches[h2hKey];
+        if (h2h && h2h.s1 !== null && h2h.s2 !== null) {
+          const aScore = h2h.p1Id === a.player.id ? Number(h2h.s1) : Number(h2h.s2);
+          const bScore = h2h.p1Id === b.player.id ? Number(h2h.s1) : Number(h2h.s2);
+          if (bScore !== aScore) return bScore - aScore;
+        }
+        return a.player.id - b.player.id;
+      });
+
+      return standings;
+    }
+
+    /**
+     * 5. UI RENDERING - GROUP STAGE
+     */
+    function renderGroupStage() {
+      const container = document.getElementById('groups-container');
+      container.innerHTML = '';
+
+      let totalMatchesCount = 0;
+      let completedMatchesCount = 0;
+
+      GROUPS.forEach(groupLetter => {
+        const gPlayers = appState.players.filter(p => p.group === groupLetter);
+        const standings = calculateGroupStandings(groupLetter);
+        const pairs = generateGroupPairs(gPlayers);
+
+        // Count progress across all groups
+        pairs.forEach(([p1, p2]) => {
+          totalMatchesCount++;
+          const m = appState.groupMatches[getMatchKey(groupLetter, p1.id, p2.id)];
+          if (m && m.s1 !== null && m.s2 !== null && m.s1 !== '' && m.s2 !== '') {
+            completedMatchesCount++;
+          }
+        });
+
+        // Respect Group Filter
+        if (appState.groupFilter !== 'ALL' && appState.groupFilter !== groupLetter) {
+          return;
+        }
+
+        const groupCard = document.createElement('div');
+        groupCard.className = 'glass-card rounded-2xl overflow-hidden flex flex-col shadow-xl border border-white/10';
+
+        // Group Header
+        const groupColors = {
+          A: 'from-blue-900/80 to-navy border-blue-400/30 text-blue-300',
+          B: 'from-emerald-900/80 to-navy border-emerald-400/30 text-emerald-300',
+          C: 'from-amber-900/80 to-navy border-amber-400/30 text-amber-300',
+          D: 'from-purple-900/80 to-navy border-purple-400/30 text-purple-300',
+        };
+
+        let standingsRowsHtml = standings.map((st, idx) => {
+          const rank = idx + 1;
+          const isQualified = rank <= 2 && gPlayers.length >= 2;
+          const rowBg = isQualified
+            ? 'bg-emerald-950/40 hover:bg-emerald-900/40 border-l-4 border-l-pitch'
+            : 'hover:bg-white/5 border-l-4 border-l-transparent';
+
+          const rankBadge = isQualified
+            ? `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-pitch text-midnight font-extrabold text-xs shadow">${rank}</span>`
+            : `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-800 text-slate-300 font-bold text-xs">${rank}</span>`;
+
+          const gdFormatted = st.gd > 0 ? `+${st.gd}` : `${st.gd}`;
+          const gdColor = st.gd > 0 ? 'text-pitch' : (st.gd < 0 ? 'text-rose-400' : 'text-slate-400');
+
+          return `
+            <tr class="${rowBg} border-b border-white/5 transition">
+              <td class="py-2.5 px-3 text-center">${rankBadge}</td>
+              <td class="py-2.5 px-2">
+                <div class="flex items-center justify-between gap-1.5">
+                  <div>
+                    <div class="font-semibold text-white text-xs sm:text-sm leading-tight">${st.player.name}</div>
+                    <div class="text-[11px] text-slate-400">${st.player.grade}</div>
+                  </div>
+                  ${isQualified ? `<span class="hidden sm:inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-pitch/20 text-pitch border border-pitch/30 whitespace-nowrap">เข้ารอบ 8 ทีม</span>` : ''}
+                </div>
+              </td>
+              <td class="py-2.5 px-2 text-center text-xs text-slate-300 font-medium">${st.played}</td>
+              <td class="py-2.5 px-2 text-center text-xs text-emerald-400 font-semibold">${st.won}</td>
+              <td class="py-2.5 px-2 text-center text-xs text-amber-300 font-semibold">${st.drawn}</td>
+              <td class="py-2.5 px-2 text-center text-xs text-rose-400 font-semibold">${st.lost}</td>
+              <td class="py-2.5 px-2 text-center text-xs text-slate-300 hidden sm:table-cell">${st.gf}</td>
+              <td class="py-2.5 px-2 text-center text-xs text-slate-300 hidden sm:table-cell">${st.ga}</td>
+              <td class="py-2.5 px-2 text-center text-xs font-bold ${gdColor}">${gdFormatted}</td>
+              <td class="py-2.5 px-3 text-center">
+                <span class="inline-block min-w-[28px] px-2 py-0.5 rounded-lg bg-gold/20 text-gold font-extrabold text-sm border border-gold/30">
+                  ${st.pts}
+                </span>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        // Fixtures List HTML
+        let fixturesHtml = pairs.map(([p1, p2], matchIndex) => {
+          const key = getMatchKey(groupLetter, p1.id, p2.id);
+          // Ensure match object exists in state
+          if (!appState.groupMatches[key]) {
+            appState.groupMatches[key] = { p1Id: p1.id, p2Id: p2.id, s1: null, s2: null };
+          }
+          const match = appState.groupMatches[key];
+          // Map score1/score2 to p1 and p2 accurately
+          const val1 = match.p1Id === p1.id ? (match.s1 ?? '') : (match.s2 ?? '');
+          const val2 = match.p1Id === p1.id ? (match.s2 ?? '') : (match.s1 ?? '');
+
+          const hasResult = val1 !== '' && val2 !== '';
+          const n1 = Number(val1);
+          const n2 = Number(val2);
+
+          const p1Winner = hasResult && n1 > n2;
+          const p2Winner = hasResult && n2 > n1;
+          const isDraw = hasResult && n1 === n2;
+
+          return `
+            <div class="p-2.5 rounded-xl bg-midnight/70 hover:bg-midnight border ${hasResult ? 'border-pitch/30' : 'border-white/5'} transition flex flex-col sm:flex-row items-center justify-between gap-2">
+              <!-- Match Number & Player 1 -->
+              <div class="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-[38%]">
+                <span class="text-[10px] font-bold text-slate-500 bg-slate-800/80 px-1.5 py-0.5 rounded sm:hidden">คู่ที่ ${matchIndex + 1}</span>
+                <div class="text-right flex-1 truncate">
+                  <div class="text-xs sm:text-sm font-semibold truncate ${p1Winner ? 'text-pitch font-bold' : 'text-slate-200'}" title="${p1.name}">
+                    ${p1Winner ? '<i class="fa-solid fa-caret-right text-pitch mr-1"></i>' : ''}${p1.name}
+                  </div>
+                  <div class="text-[10px] text-slate-400">${p1.grade}</div>
+                </div>
+              </div>
+
+              <!-- Score Inputs & Quick Result Buttons -->
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                <button type="button" onclick="quickSetGroupResult('${groupLetter}', ${p1.id}, ${p2.id}, 'W1')" title="ให้ ${p1.name} ชนะ (1-0)" class="no-print w-6 h-7 rounded-lg bg-slate-800 hover:bg-pitch hover:text-midnight text-slate-400 text-[10px] font-bold transition">
+                  W
+                </button>
+
+                <input type="number" min="0" max="99" placeholder="-" value="${val1}"
+                  onchange="updateGroupScore('${groupLetter}', ${p1.id}, ${p2.id}, this.value, null)"
+                  class="w-11 h-8 text-center rounded-lg bg-navyLight border ${p1Winner ? 'border-pitch text-pitch' : 'border-white/15 text-white'} font-extrabold text-sm focus:outline-none focus:border-gold transition" />
+
+                <span class="text-xs font-bold ${isDraw ? 'text-amber-400' : 'text-slate-500'} px-0.5">:</span>
+
+                <input type="number" min="0" max="99" placeholder="-" value="${val2}"
+                  onchange="updateGroupScore('${groupLetter}', ${p1.id}, ${p2.id}, null, this.value)"
+                  class="w-11 h-8 text-center rounded-lg bg-navyLight border ${p2Winner ? 'border-pitch text-pitch' : 'border-white/15 text-white'} font-extrabold text-sm focus:outline-none focus:border-gold transition" />
+
+                <button type="button" onclick="quickSetGroupResult('${groupLetter}', ${p1.id}, ${p2.id}, 'W2')" title="ให้ ${p2.name} ชนะ (0-1)" class="no-print w-6 h-7 rounded-lg bg-slate-800 hover:bg-pitch hover:text-midnight text-slate-400 text-[10px] font-bold transition">
+                  W
+                </button>
+
+                <button type="button" onclick="quickSetGroupResult('${groupLetter}', ${p1.id}, ${p2.id}, 'D')" title="เสมอ (1-1)" class="no-print w-6 h-7 rounded-lg bg-slate-800 hover:bg-amber-400 hover:text-midnight text-slate-400 text-[10px] font-bold transition">
+                  D
+                </button>
+              </div>
+
+              <!-- Player 2 -->
+              <div class="flex items-center justify-start gap-2 w-full sm:w-[38%]">
+                <div class="text-left flex-1 truncate">
+                  <div class="text-xs sm:text-sm font-semibold truncate ${p2Winner ? 'text-pitch font-bold' : 'text-slate-200'}" title="${p2.name}">
+                    ${p2.name}${p2Winner ? '<i class="fa-solid fa-caret-left text-pitch ml-1"></i>' : ''}
+                  </div>
+                  <div class="text-[10px] text-slate-400">${p2.grade}</div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        groupCard.innerHTML = `
+          <!-- Card Header -->
+          <div class="bg-gradient-to-r ${groupColors[groupLetter]} px-5 py-3.5 border-b border-white/10 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <span class="w-9 h-9 rounded-xl bg-midnight/80 border border-white/15 flex items-center justify-center font-extrabold text-lg text-gold shadow">
+                ${groupLetter}
+              </span>
+              <div>
+                <h3 class="font-extrabold text-white text-base tracking-wide">กลุ่ม ${groupLetter} (GROUP ${groupLetter})</h3>
+                <p class="text-[11px] text-slate-300">ผู้เข้าแข่งขัน ${gPlayers.length} คน • พบกันหมด ${pairs.length} คู่</p>
+              </div>
+            </div>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-midnight/60 text-slate-200 border border-white/10">
+              <i class="fa-solid fa-shield-halved text-gold mr-1"></i>สาย ${groupLetter}
+            </span>
+          </div>
+
+          <!-- Standings Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-midnight/80 text-[11px] uppercase text-slate-400 border-b border-white/10">
+                  <th class="py-2 px-3 text-center w-10">#</th>
+                  <th class="py-2 px-2">ผู้เข้าแข่งขัน</th>
+                  <th class="py-2 px-2 text-center" title="แข่ง">แข่ง</th>
+                  <th class="py-2 px-2 text-center" title="ชนะ">ชนะ</th>
+                  <th class="py-2 px-2 text-center" title="เสมอ">เสมอ</th>
+                  <th class="py-2 px-2 text-center" title="แพ้">แพ้</th>
+                  <th class="py-2 px-2 text-center hidden sm:table-cell" title="คะแนนได้">ได้</th>
+                  <th class="py-2 px-2 text-center hidden sm:table-cell" title="คะแนนเสีย">เสีย</th>
+                  <th class="py-2 px-2 text-center" title="ผลต่างคะแนน">ต่าง</th>
+                  <th class="py-2 px-3 text-center text-gold font-bold" title="คะแนนรวม">แต้ม</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${standingsRowsHtml}
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Match Fixtures & Score Entry -->
+          <div class="p-4 bg-navy/50 border-t border-white/10 flex-1">
+            <div class="flex items-center justify-between mb-3">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                <i class="fa-solid fa-pen-to-square text-gold"></i>
+                ตารางแข่งขันและบันทึกคะแนนกลุ่ม ${groupLetter}
+              </h4>
+              <span class="text-[11px] text-slate-400 no-print">กรอกแต้ม หรือกดปุ่ม W / D</span>
+            </div>
+            <div class="space-y-2">
+              ${fixturesHtml}
+            </div>
+          </div>
+        `;
+
+        container.appendChild(groupCard);
+      });
+
+      // Update Top Progress Pill
+      const progressPill = document.getElementById('group-progress-pill');
+      if (progressPill) {
+        progressPill.textContent = `${completedMatchesCount}/${totalMatchesCount}`;
+      }
+    }
+
+    /**
+     * Group Match Score Updaters
+     */
+    function updateGroupScore(groupLetter, p1Id, p2Id, newVal1, newVal2) {
+      const key = getMatchKey(groupLetter, p1Id, p2Id);
+      if (!appState.groupMatches[key]) {
+        appState.groupMatches[key] = { p1Id, p2Id, s1: null, s2: null };
+      }
+      const match = appState.groupMatches[key];
+
+      if (newVal1 !== null) {
+        const parsed1 = newVal1 === '' ? null : Math.max(0, parseInt(newVal1, 10));
+        if (match.p1Id === p1Id) match.s1 = parsed1;
+        else match.s2 = parsed1;
+      }
+
+      if (newVal2 !== null) {
+        const parsed2 = newVal2 === '' ? null : Math.max(0, parseInt(newVal2, 10));
+        if (match.p1Id === p1Id) match.s2 = parsed2;
+        else match.s1 = parsed2;
+      }
+
+      saveState();
+      renderGroupStage();
+      renderPlayersRoster();
+    }
+
+    function quickSetGroupResult(groupLetter, p1Id, p2Id, outcome) {
+      const key = getMatchKey(groupLetter, p1Id, p2Id);
+      if (!appState.groupMatches[key]) {
+        appState.groupMatches[key] = { p1Id, p2Id, s1: null, s2: null };
+      }
+      const match = appState.groupMatches[key];
+
+      let scoreForP1 = 0;
+      let scoreForP2 = 0;
+      if (outcome === 'W1') { scoreForP1 = 1; scoreForP2 = 0; }
+      else if (outcome === 'W2') { scoreForP1 = 0; scoreForP2 = 1; }
+      else if (outcome === 'D') { scoreForP1 = 1; scoreForP2 = 1; }
+
+      if (match.p1Id === p1Id) {
+        match.s1 = scoreForP1;
+        match.s2 = scoreForP2;
+      } else {
+        match.s1 = scoreForP2;
+        match.s2 = scoreForP1;
+      }
+
+      saveState();
+      renderGroupStage();
+      renderPlayersRoster();
+    }
+
+    /**
+     * 6. KNOCKOUT STAGE LOGIC & BRACKET RENDERING
+     */
+    function syncQualifiersFromGroups(showNotification = false) {
+      const stA = calculateGroupStandings('A');
+      const stB = calculateGroupStandings('B');
+      const stC = calculateGroupStandings('C');
+      const stD = calculateGroupStandings('D');
+
+      // Standard World Cup Cross-Group Bracket:
+      // QF1: A1 vs B2
+      // QF2: C1 vs D2
+      // QF3: B1 vs A2
+      // QF4: D1 vs C2
+      appState.knockout.qf1.p1 = stA[0]?.player.id || null;
+      appState.knockout.qf1.p2 = stB[1]?.player.id || null;
+
+      appState.knockout.qf2.p1 = stC[0]?.player.id || null;
+      appState.knockout.qf2.p2 = stD[1]?.player.id || null;
+
+      appState.knockout.qf3.p1 = stB[0]?.player.id || null;
+      appState.knockout.qf3.p2 = stA[1]?.player.id || null;
+
+      appState.knockout.qf4.p1 = stD[0]?.player.id || null;
+      appState.knockout.qf4.p2 = stC[1]?.player.id || null;
+
+      propagateKnockoutWinners();
+      saveState();
+      renderKnockoutStage();
+
+      if (showNotification) {
+        showToast('อัปเดตรายชื่อผู้เข้ารอบ 8 ทีมสุดท้ายจากตารางคะแนนเรียบร้อยแล้ว!', 'success');
+      }
+    }
+
+    function goToKnockoutAndSync() {
+      syncQualifiersFromGroups(true);
+      switchTab('knockout');
+    }
+
+    function getMatchOutcome(matchObj) {
+      if (!matchObj || !matchObj.p1 || !matchObj.p2) return { winner: null, loser: null };
+      if (matchObj.s1 === null || matchObj.s2 === null || matchObj.s1 === '' || matchObj.s2 === '') {
+        return { winner: null, loser: null };
+      }
+      const s1 = Number(matchObj.s1);
+      const s2 = Number(matchObj.s2);
+      if (s1 > s2) return { winner: matchObj.p1, loser: matchObj.p2 };
+      if (s2 > s1) return { winner: matchObj.p2, loser: matchObj.p1 };
+      return { winner: null, loser: null }; // Tie in knockout requires tie-break score
+    }
+
+    function propagateKnockoutWinners() {
+      const ko = appState.knockout;
+
+      // QF -> SF
+      const qf1Res = getMatchOutcome(ko.qf1);
+      const qf2Res = getMatchOutcome(ko.qf2);
+      const qf3Res = getMatchOutcome(ko.qf3);
+      const qf4Res = getMatchOutcome(ko.qf4);
+
+      if (qf1Res.winner) ko.sf1.p1 = qf1Res.winner;
+      if (qf2Res.winner) ko.sf1.p2 = qf2Res.winner;
+      if (qf3Res.winner) ko.sf2.p1 = qf3Res.winner;
+      if (qf4Res.winner) ko.sf2.p2 = qf4Res.winner;
+
+      // SF -> Final & 3rd Place
+      const sf1Res = getMatchOutcome(ko.sf1);
+      const sf2Res = getMatchOutcome(ko.sf2);
+
+      if (sf1Res.winner) {
+        ko.final.p1 = sf1Res.winner;
+        ko.third.p1 = sf1Res.loser;
+      }
+      if (sf2Res.winner) {
+        ko.final.p2 = sf2Res.winner;
+        ko.third.p2 = sf2Res.loser;
+      }
+    }
+
+    function getPlayerById(id) {
+      if (!id) return null;
+      return appState.players.find(p => p.id === Number(id)) || null;
+    }
+
+    function buildKnockoutMatchCard(matchKey, label, seed1Label, seed2Label, isFinal = false) {
+      const m = appState.knockout[matchKey];
+      const outcome = getMatchOutcome(m);
+      const p1Won = outcome.winner && outcome.winner === m.p1;
+      const p2Won = outcome.winner && outcome.winner === m.p2;
+      const isTied = m.p1 && m.p2 && m.s1 !== null && m.s2 !== null && m.s1 !== '' && m.s2 !== '' && Number(m.s1) === Number(m.s2);
+
+      // Build dropdown options for all 20 players
+      const buildOptions = (selectedId, placeholderText) => {
+        let opts = `<option value="">-- ${placeholderText} --</option>`;
+        appState.players.forEach(p => {
+          const sel = Number(selectedId) === p.id ? 'selected' : '';
+          opts += `<option value="${p.id}" ${sel}>[กลุ่ม ${p.group}] ${p.name} (${p.grade})</option>`;
+        });
+        return opts;
+      };
+
+      const borderClass = isFinal
+        ? 'border-2 border-gold shadow-gold-glow bg-gradient-to-b from-amber-950/50 to-navy'
+        : 'border border-white/15 glass-card';
+
+      return `
+        <div class="${borderClass} rounded-2xl p-3.5 shadow-lg transition">
+          <div class="flex items-center justify-between mb-2.5 pb-1.5 border-b border-white/10">
+            <span class="text-xs font-extrabold ${isFinal ? 'text-gold' : 'text-slate-300'} flex items-center gap-1.5">
+              ${isFinal ? '<i class="fa-solid fa-trophy text-gold"></i>' : '<i class="fa-solid fa-gamepad text-pitch"></i>'}
+              ${label}
+            </span>
+            ${isTied ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">เสมอ! กรุณากรอกแต้มตัดสิน</span>` : ''}
+            ${outcome.winner ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-pitch/20 text-pitch">จบการแข่งขัน</span>` : ''}
+          </div>
+
+          <!-- Slot 1 -->
+          <div class="flex items-center gap-2 mb-2 p-1.5 rounded-xl ${p1Won ? 'bg-pitch/15 border border-pitch/40' : 'bg-midnight/60 border border-white/5'}">
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 w-10 text-center flex-shrink-0">
+              ${seed1Label}
+            </span>
+            <select onchange="updateKnockoutPlayer('${matchKey}', 1, this.value)" class="flex-1 bg-transparent text-xs font-semibold ${p1Won ? 'text-pitch font-bold' : 'text-white'} focus:outline-none truncate cursor-pointer">
+              ${buildOptions(m.p1, seed1Label)}
+            </select>
+            <input type="number" min="0" max="99" placeholder="-" value="${m.s1 ?? ''}"
+              onchange="updateKnockoutScore('${matchKey}', 1, this.value)"
+              class="w-11 h-8 text-center rounded-lg bg-navyLight border ${p1Won ? 'border-pitch text-pitch' : 'border-white/15 text-white'} font-extrabold text-sm focus:outline-none focus:border-gold" />
+          </div>
+
+          <!-- Slot 2 -->
+          <div class="flex items-center gap-2 p-1.5 rounded-xl ${p2Won ? 'bg-pitch/15 border border-pitch/40' : 'bg-midnight/60 border border-white/5'}">
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 w-10 text-center flex-shrink-0">
+              ${seed2Label}
+            </span>
+            <select onchange="updateKnockoutPlayer('${matchKey}', 2, this.value)" class="flex-1 bg-transparent text-xs font-semibold ${p2Won ? 'text-pitch font-bold' : 'text-white'} focus:outline-none truncate cursor-pointer">
+              ${buildOptions(m.p2, seed2Label)}
+            </select>
+            <input type="number" min="0" max="99" placeholder="-" value="${m.s2 ?? ''}"
+              onchange="updateKnockoutScore('${matchKey}', 2, this.value)"
+              class="w-11 h-8 text-center rounded-lg bg-navyLight border ${p2Won ? 'border-pitch text-pitch' : 'border-white/15 text-white'} font-extrabold text-sm focus:outline-none focus:border-gold" />
+          </div>
+        </div>
+      `;
+    }
+
+    function renderKnockoutStage() {
+      // Auto-populate QF if completely empty and group matches have been played
+      const ko = appState.knockout;
+      if (!ko.qf1.p1 && !ko.qf1.p2 && !ko.qf2.p1 && !ko.qf3.p1 && !ko.qf4.p1) {
+        syncQualifiersFromGroups(false);
+      }
+
+      const qfContainer = document.getElementById('qf-matches-container');
+      const sfContainer = document.getElementById('sf-matches-container');
+      const finalContainer = document.getElementById('final-matches-container');
+
+      qfContainer.innerHTML =
+        buildKnockoutMatchCard('qf1', 'คู่ที่ 1 (QF1)', 'A1', 'B2') +
+        buildKnockoutMatchCard('qf2', 'คู่ที่ 2 (QF2)', 'C1', 'D2') +
+        buildKnockoutMatchCard('qf3', 'คู่ที่ 3 (QF3)', 'B1', 'A2') +
+        buildKnockoutMatchCard('qf4', 'คู่ที่ 4 (QF4)', 'D1', 'C2');
+
+      sfContainer.innerHTML =
+        buildKnockoutMatchCard('sf1', 'รอบรองฯ คู่ที่ 1 (SF1)', 'W-QF1', 'W-QF2') +
+        buildKnockoutMatchCard('sf2', 'รอบรองฯ คู่ที่ 2 (SF2)', 'W-QF3', 'W-QF4');
+
+      finalContainer.innerHTML =
+        buildKnockoutMatchCard('final', 'รอบชิงชนะเลิศ (GRAND FINAL)', 'W-SF1', 'W-SF2', true) +
+        buildKnockoutMatchCard('third', 'รอบชิงอันดับ 3 (3RD PLACE)', 'L-SF1', 'L-SF2', false);
+
+      // Check Champion Banner
+      const finalRes = getMatchOutcome(ko.final);
+      const thirdRes = getMatchOutcome(ko.third);
+      const banner = document.getElementById('champion-banner');
+
+      if (finalRes.winner) {
+        const champ = getPlayerById(finalRes.winner);
+        const runnerUp = getPlayerById(finalRes.loser);
+        if (champ) {
+          banner.classList.remove('hidden');
+          document.getElementById('champion-name').textContent = champ.name;
+          document.getElementById('champion-class').textContent = `ระดับชั้น ${champ.grade} • ตัวแทนกลุ่ม ${champ.group}`;
+          document.getElementById('runnerup-name').textContent = runnerUp ? `${runnerUp.name} (${runnerUp.grade})` : '-';
+
+          const thirdBadge = document.getElementById('third-place-badge');
+          if (thirdRes.winner) {
+            const thirdPlayer = getPlayerById(thirdRes.winner);
+            if (thirdPlayer) {
+              thirdBadge.classList.remove('hidden');
+              document.getElementById('thirdplace-name').textContent = `${thirdPlayer.name} (${thirdPlayer.grade})`;
+            }
+          } else {
+            thirdBadge.classList.add('hidden');
+          }
+        }
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function updateKnockoutPlayer(matchKey, slot, playerIdVal) {
+      const id = playerIdVal === '' ? null : Number(playerIdVal);
+      if (slot === 1) appState.knockout[matchKey].p1 = id;
+      else appState.knockout[matchKey].p2 = id;
+
+      propagateKnockoutWinners();
+      saveState();
+      renderKnockoutStage();
+    }
+
+    function updateKnockoutScore(matchKey, slot, scoreVal) {
+      const parsed = scoreVal === '' ? null : Math.max(0, parseInt(scoreVal, 10));
+      if (slot === 1) appState.knockout[matchKey].s1 = parsed;
+      else appState.knockout[matchKey].s2 = parsed;
+
+      const prevChampion = getMatchOutcome(appState.knockout.final).winner;
+      propagateKnockoutWinners();
+      const newChampion = getMatchOutcome(appState.knockout.final).winner;
+
+      saveState();
+      renderKnockoutStage();
+
+      // Trigger celebratory confetti when a new Champion is crowned!
+      if (matchKey === 'final' && newChampion && newChampion !== prevChampion) {
+        triggerChampionConfetti();
+      }
+    }
+
+    function triggerChampionConfetti() {
+      if (typeof confetti === 'function') {
+        confetti({
+          particleCount: 120,
+          spread: 80,
+          origin: { y: 0.6 },
+          colors: ['#f5b800', '#10b981', '#ffffff', '#ffd54f']
+        });
+      }
+    }
+
+    /**
+     * 7. PLAYERS ROSTER & GROUP MANAGEMENT RENDERING
+     */
+    function renderPlayersRoster() {
+      const tbody = document.getElementById('players-roster-tbody');
+      const balanceIndicator = document.getElementById('group-balance-indicator');
+      if (!tbody) return;
+
+      // Calculate stats across all groups
+      const allStats = {};
+      GROUPS.forEach(g => {
+        const stList = calculateGroupStandings(g);
+        stList.forEach(st => {
+          allStats[st.player.id] = st;
+        });
+      });
+
+      // Group count pills
+      balanceIndicator.innerHTML = GROUPS.map(g => {
+        const count = appState.players.filter(p => p.group === g).length;
+        const ok = count === 5;
+        return `
+          <span class="px-2.5 py-1 rounded-lg font-semibold ${ok ? 'bg-pitch/15 text-pitch border border-pitch/30' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'}">
+            กลุ่ม ${g}: ${count} คน
+          </span>
+        `;
+      }).join('');
+
+      tbody.innerHTML = appState.players.map((p, idx) => {
+        const st = allStats[p.id] || { played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, pts: 0 };
+        return `
+          <tr class="hover:bg-white/5 transition">
+            <td class="py-3 px-4 text-center font-bold text-slate-400">${idx + 1}</td>
+            <td class="py-3 px-4 font-semibold text-white">${p.name}</td>
+            <td class="py-3 px-4 text-slate-300">
+              <span class="px-2.5 py-0.5 rounded-md bg-slate-800 border border-white/10 text-xs font-medium">${p.grade}</span>
+            </td>
+            <td class="py-3 px-4 text-center">
+              <select onchange="changePlayerGroup(${p.id}, this.value)" class="px-3 py-1 rounded-lg bg-navyLight border border-gold/30 text-gold font-bold text-xs focus:outline-none cursor-pointer">
+                ${GROUPS.map(g => `<option value="${g}" ${p.group === g ? 'selected' : ''}>กลุ่ม ${g}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-3 px-4 text-center text-slate-300">${st.played}</td>
+            <td class="py-3 px-4 text-center text-xs">
+              <span class="text-emerald-400 font-bold">${st.won}</span> - 
+              <span class="text-amber-300 font-bold">${st.drawn}</span> - 
+              <span class="text-rose-400 font-bold">${st.lost}</span>
+            </td>
+            <td class="py-3 px-4 text-center text-xs text-slate-300">${st.gf} / ${st.ga}</td>
+            <td class="py-3 px-4 text-center">
+              <span class="px-2.5 py-1 rounded-lg bg-gold/15 text-gold font-extrabold text-sm">${st.pts}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function changePlayerGroup(playerId, newGroup) {
+      const player = getPlayerById(playerId);
+      if (!player || player.group === newGroup) return;
+      player.group = newGroup;
+      generateAllGroupFixtures();
+      saveState();
+      renderAll();
+      showToast(`ย้าย ${player.name} ไปยังกลุ่ม ${newGroup} เรียบร้อยแล้ว`, 'info');
+    }
+
+    /**
+     * 8. TABS & FILTERS NAVIGATION
+     */
+    function switchTab(tabName) {
+      appState.activeTab = tabName;
+      ['groups', 'knockout', 'players'].forEach(t => {
+        const sec = document.getElementById(`section-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tabName) {
+          sec.classList.remove('hidden');
+          btn.className = 'tab-btn active px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 whitespace-nowrap bg-gold text-midnight shadow-gold-glow';
+        } else {
+          sec.classList.add('hidden');
+          btn.className = 'tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2 whitespace-nowrap bg-navyLight/70 text-slate-300 hover:bg-navyLight hover:text-white border border-white/5';
+        }
+      });
+
+      if (tabName === 'knockout') {
+        renderKnockoutStage();
+      } else if (tabName === 'players') {
+        renderPlayersRoster();
+      }
+      saveState();
+    }
+
+    function setGroupFilter(filterVal) {
+      appState.groupFilter = filterVal;
+      ['ALL', 'A', 'B', 'C', 'D'].forEach(f => {
+        const btn = document.getElementById(`filter-${f}`);
+        if (!btn) return;
+        if (f === filterVal) {
+          btn.className = 'group-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-gold text-midnight transition';
+        } else {
+          btn.className = 'group-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+        }
+      });
+      renderGroupStage();
+    }
+
+    /**
+     * 9. GLOBAL TOOLBAR ACTIONS (Shuffle, Reset, Demo Data)
+     */
+    function handleShuffleGroups() {
+      openConfirmModal(
+        'สุ่มแบ่งกลุ่มผู้เข้าแข่งขันใหม่?',
+        'ระบบจะสุ่มจัดกลุ่มผู้เล่นทั้ง 20 คนใหม่ (กลุ่มละ 5 คน) และล้างคะแนนการแข่งขันเดิมทั้งหมด คุณต้องการดำเนินการต่อหรือไม่?',
+        () => {
+          const shuffled = [...appState.players];
+          for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+          }
+          shuffled.forEach((p, idx) => {
+            p.group = GROUPS[idx % 4];
+          });
+          // Sort back by original ID for neatness in roster
+          shuffled.sort((a, b) => a.id - b.id);
+          appState.players = shuffled;
+          appState.groupMatches = {};
+          resetKnockoutDataOnly();
+          generateAllGroupFixtures();
+          saveState();
+          renderAll();
+          showToast('สุ่มแบ่งกลุ่มใหม่ทั้ง 4 กลุ่มเรียบร้อยแล้ว!', 'success');
+        }
+      );
+    }
+
+    function handleResetScores() {
+      openConfirmModal(
+        'รีเซ็ตคะแนนการแข่งขันทั้งหมด?',
+        'คะแนนในรอบแบ่งกลุ่มและรอบน็อกเอาต์ทั้งหมดจะถูกล้างเป็นค่าว่าง (รายชื่อและกลุ่มผู้เล่นยังคงเดิม)',
+        () => {
+          Object.keys(appState.groupMatches).forEach(k => {
+            appState.groupMatches[k].s1 = null;
+            appState.groupMatches[k].s2 = null;
+          });
+          resetKnockoutDataOnly();
+          saveState();
+          renderAll();
+          showToast('รีเซ็ตคะแนนการแข่งขันทั้งหมดเรียบร้อยแล้ว', 'info');
+        }
+      );
+    }
+
+    function resetKnockoutDataOnly() {
+      appState.knockout = {
+        qf1: { p1: null, p2: null, s1: null, s2: null },
+        qf2: { p1: null, p2: null, s1: null, s2: null },
+        qf3: { p1: null, p2: null, s1: null, s2: null },
+        qf4: { p1: null, p2: null, s1: null, s2: null },
+        sf1: { p1: null, p2: null, s1: null, s2: null },
+        sf2: { p1: null, p2: null, s1: null, s2: null },
+        final: { p1: null, p2: null, s1: null, s2: null },
+        third: { p1: null, p2: null, s1: null, s2: null },
+      };
+    }
+
+    function resetKnockoutMatches() {
+      openConfirmModal(
+        'ล้างผลการแข่งขันรอบน็อกเอาต์?',
+        'คะแนนในรอบ 8 ทีมสุดท้าย รอบรองชนะเลิศ และรอบชิงชนะเลิศจะถูกล้างออก',
+        () => {
+          resetKnockoutDataOnly();
+          syncQualifiersFromGroups(false);
+          saveState();
+          renderKnockoutStage();
+          showToast('ล้างผลรอบน็อกเอาต์เรียบร้อยแล้ว', 'info');
+        }
+      );
+    }
+
+    function handleLoadDemoData() {
+      openConfirmModal(
+        'จำลองผลการแข่งขันตัวอย่าง (Demo Data)?',
+        'ระบบจะเติมคะแนนตัวอย่างในรอบแบ่งกลุ่มครบทั้ง 40 คู่ และจำลองผลการแข่งขันรอบ 8 ทีมสุดท้ายถึงรอบรองชนะเลิศ เพื่อให้เห็นภาพรวมตารางคะแนนทันที',
+        () => {
+          generateAllGroupFixtures();
+          const realisticScores = [
+            [2, 0], [2, 1], [1, 1], [0, 2], [1, 2], [2, 0], [3, 0], [1, 0], [0, 1], [2, 1]
+          ];
+          Object.keys(appState.groupMatches).forEach((key, idx) => {
+            const pairScore = realisticScores[idx % realisticScores.length];
+            appState.groupMatches[key].s1 = pairScore[0];
+            appState.groupMatches[key].s2 = pairScore[1];
+          });
+
+          resetKnockoutDataOnly();
+          syncQualifiersFromGroups(false);
+
+          // Simulate QF and SF results, leaving Final ready to play!
+          appState.knockout.qf1.s1 = 2; appState.knockout.qf1.s2 = 1;
+          appState.knockout.qf2.s1 = 1; appState.knockout.qf2.s2 = 2;
+          appState.knockout.qf3.s1 = 2; appState.knockout.qf3.s2 = 0;
+          appState.knockout.qf4.s1 = 2; appState.knockout.qf4.s2 = 1;
+          propagateKnockoutWinners();
+
+          appState.knockout.sf1.s1 = 2; appState.knockout.sf1.s2 = 1;
+          appState.knockout.sf2.s1 = 1; appState.knockout.sf2.s2 = 2;
+          propagateKnockoutWinners();
+
+          saveState();
+          renderAll();
+          showToast('จำลองผลการแข่งขันเรียบร้อย! ลองเข้าดูรอบน็อกเอาต์เพื่อตัดสินคู่ชิงชนะเลิศได้เลย', 'success');
+        }
+      );
+    }
+
+    /**
+     * 10. CUSTOM MODAL & TOAST NOTIFICATIONS (No alert/confirm used)
+     */
+    function openConfirmModal(title, message, onConfirmCallback) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-message').textContent = message;
+
+      const confirmBtn = document.getElementById('modal-confirm-btn');
+      const cancelBtn = document.getElementById('modal-cancel-btn');
+
+      const closeModal = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      confirmBtn.onclick = () => {
+        closeModal();
+        if (typeof onConfirmCallback === 'function') onConfirmCallback();
+      };
+      cancelBtn.onclick = closeModal;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-950/95 border-pitch text-emerald-200',
+        info: 'bg-navy/95 border-gold/60 text-white',
+      };
+      const icon = type === 'success'
+        ? '<i class="fa-solid fa-circle-check text-pitch"></i>'
+        : '<i class="fa-solid fa-circle-info text-gold"></i>';
+
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-2xl text-xs sm:text-sm font-medium flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.innerHTML = `${icon}<span>${message}</span>`;
+
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    /**
+     * 11. INITIALIZATION
+     */
+    function renderAll() {
+      renderGroupStage();
+      renderKnockoutStage();
+      renderPlayersRoster();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderAll();
+      if (appState.activeTab) {
+        switchTab(appState.activeTab);
+      }
+    });
+  </script>
+</body>
+</html>
